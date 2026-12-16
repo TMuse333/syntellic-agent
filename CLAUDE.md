@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+**Name:** this app is **waterline-agent** (renamed from website-agent, Dec 2026). The GitHub
+repo (`syntellic-agent`), the Vercel project and the Mongo database (`website-agent`) keep their
+old names until the operator moves them.
+
 ## Source of Truth
 
 These Notion pages are the authoritative specification for the Agent Growth System. **Never contradict them.**
@@ -39,7 +43,9 @@ src/lib/
 │   ├── specificity.ts when the question is specific enough to offer a meeting
 │   ├── writer.ts     Action → words (Claude, or templates offline)
 │   ├── brief.ts      Lead (Spec §3) + the brief the agent receives
-│   └── service.ts    used by POST /api/chat
+│   ├── choices.ts    per-client chatbot choices (operator's call); placeholders = today's behaviour
+│   ├── http.ts       shared POST handler: caps, rate limits, inspect only for the operator
+│   └── service.ts    used by POST /api/chat and /api/chat/inspect
 ├── niche/report.ts per-branch chat signals (stand-in scoring; CT-17 owns the engine)
 └── demo/           fixtures loader + end-to-end run
 ```
@@ -52,6 +58,16 @@ Rules the code follows:
 - Client-specific behaviour lives in `Account.agent` (name, region, service areas, timezone,
   notify email, meeting length). New client = config + data, not code.
 - Demo accounts never email anyone.
+- Chatbot choices (openers, closing line, turn and message caps, calendar, nurture offer,
+  live/paused) are the operator's decisions. They live on the account as `agent.choices`
+  (strategy-app); unset ones use `PLACEHOLDER_CHOICES`. `GET /api/accounts/<id>/chatbot`
+  (login) lists what's still a placeholder.
+- Public chat guard rails (Dec 15 2026 audit): 16 KB body, 2,000-char message limit (kept to
+  1,000), per-IP / per-conversation / per-account limits, server-chosen conversation ids bound
+  to the session, fixed closing line with no model call for ended or over-long chats. Inspect
+  data only on `/api/chat/inspect` (login).
+- The first answered visitor turn per (non-demo) account sends `chatbot.live` to notify
+  (`src/lib/notify/chatbotLive.ts`), once, with an idempotency key.
 
 Commands:
 - `npm test` — includes the offline end-to-end demo test
@@ -60,7 +76,7 @@ Commands:
 - `npm run seed:demo` — seed the demo client into Mongo
 - `/demo/chat?post=post-demo-001` — try the chat as a visitor
 
-Env: `MONGODB_URI`, `MONGODB_DB`, `VOYAGE_API_KEY`, `ANTHROPIC_API_KEY`, `CHAT_MODEL` (optional),
+Env: `AGENT_ADMIN_PASSWORD` (required in production), `NOTIFY_URL` + `NOTIFY_APP_KEY`, `CHAT_LIMIT_*` (optional), `MONGODB_URI`, `MONGODB_DB`, `VOYAGE_API_KEY`, `ANTHROPIC_API_KEY`, `CHAT_MODEL` (optional),
 `RESEND_API_KEY` + `LEADS_FROM_EMAIL` (optional), `MATCH_MIN_SCORE` (optional), `CHAT_ALLOWED_ORIGIN`.
 
 Vector indexes: create both definitions in `src/lib/db/indexes.ts` (type "vectorSearch").

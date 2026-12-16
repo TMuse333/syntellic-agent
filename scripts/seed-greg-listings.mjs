@@ -1,6 +1,6 @@
 /**
  * One-time seed: import Greg Caseley's current listings (which live hardcoded in
- * the website repo's src/data/listings.json) into website-agent's Mongo
+ * the website repo's src/data/listings.json) into waterline-agent's Mongo (db still named website-agent)
  * content_library so the admin view / API / preview reflect reality. From here
  * on, Greg manages them through the UI.
  *
@@ -29,7 +29,7 @@ function absolutize(src) {
   return /^https?:\/\//.test(src) ? src : `${SITE_ORIGIN}${src.startsWith("/") ? "" : "/"}${src}`;
 }
 
-// PropertyListing (website repo) -> Listing (website-agent content_library)
+// PropertyListing (website repo) -> Listing (waterline-agent content_library)
 function toListing(l, now) {
   const street = l.address?.street ?? "";
   const city = l.address?.city ?? "";

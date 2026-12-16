@@ -1,5 +1,5 @@
 {
-  "name": "website-agent",
+  "name": "waterline-agent",
   "version": "0.1.0",
   "private": true,
   "scripts": {

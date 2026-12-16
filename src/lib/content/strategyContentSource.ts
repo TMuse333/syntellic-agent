@@ -1,7 +1,7 @@
 /**
  * Consume strategy-app's public-filtered content read model instead of pulling
  * Notion directly (CMD-01 ruling, 2026-11-21). strategy-app owns Notion access
- * AND permission filtering; syntellic-agent just ingests clean, already-public
+ * AND permission filtering; waterline-agent just ingests clean, already-public
  * content — it never filters.
  *
  * GATED behind CONTENT_SOURCE=strategy. The field shape below is PROVISIONAL,
