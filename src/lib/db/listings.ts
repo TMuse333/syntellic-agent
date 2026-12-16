@@ -35,6 +35,32 @@ export type ListingPatch = Partial<
   >
 >;
 
+/** Runtime twin of ListingPatch: the only keys a PATCH body or POST `overrides`
+ *  may set. A TypeScript cast is not a check, so request bodies go through
+ *  this before they reach $set (otherwise accountId, kind, sourceId,
+ *  embedding … could be overwritten). */
+export const LISTING_PATCH_KEYS = [
+  "status", "openHouse", "openHouseAt", "price", "beds", "baths", "sqft", "lotSize",
+  "propertyType", "address", "city", "province", "neighbourhood", "description",
+  "features", "isPublic",
+] as const satisfies readonly (keyof ListingPatch)[];
+
+/** Keep only allowlisted keys with primitive / plain-array values. */
+export function pickListingPatch(input: unknown): ListingPatch {
+  const out: Record<string, unknown> = {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) return out as ListingPatch;
+  for (const k of LISTING_PATCH_KEYS) {
+    if (!(k in (input as Record<string, unknown>))) continue;
+    const v = (input as Record<string, unknown>)[k];
+    const ok =
+      v === null ||
+      ["string", "number", "boolean"].includes(typeof v) ||
+      (Array.isArray(v) && v.every((x) => typeof x === "string"));
+    if (ok) out[k] = v;
+  }
+  return out as ListingPatch;
+}
+
 /** Map a freshly scraped Paragon listing onto our stored Listing shape. */
 export function scrapedToListing(
   accountId: string,

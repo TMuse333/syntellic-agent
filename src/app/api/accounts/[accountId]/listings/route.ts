@@ -3,7 +3,7 @@ import {
   getListings,
   upsertListing,
   scrapedToListing,
-  type ListingPatch,
+  pickListingPatch,
 } from "@/lib/db/listings";
 import { scrapeParagonListing, isParagonUrl, closeBrowser } from "@/lib/scraper/paragon";
 import { notifyListingUpdate } from "@/lib/notify/listingUpdate";
@@ -28,11 +28,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   const { accountId } = await params;
   try {
     const body = await request.json();
-    const { url, status, overrides } = body as {
-      url?: string;
-      status?: Listing["status"];
-      overrides?: ListingPatch;
-    };
+    const { url, status } = body as { url?: string; status?: Listing["status"] };
+    const overrides = pickListingPatch((body as { overrides?: unknown }).overrides);
 
     if (!url || typeof url !== "string") {
       return NextResponse.json({ success: false, error: "A Paragon URL is required" }, { status: 400 });
@@ -50,7 +47,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const listing = scrapedToListing(accountId, result.listing, status ?? "listed");
     // Apply any manual overrides the agent supplied for missing/incorrect data.
-    if (overrides) Object.assign(listing, overrides);
+    // Allowlisted keys only, so overrides can't move the listing to another account.
+    Object.assign(listing, overrides);
 
     await upsertListing(listing);
     await notifyListingUpdate(accountId, listing, "added");

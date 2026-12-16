@@ -80,13 +80,18 @@ export async function chat(req: ChatRequest): Promise<ChatResponse> {
   if (!existing) {
     r = await startConversation(deps, account, {
       sessionId: req.sessionId,
-      conversationId: req.conversationId,
+      // The server picks new conversation ids; a client-chosen id is ignored.
+      conversationId: undefined,
       entryPostId: req.entryPostId,
       utm: req.utm,
     });
-    if (req.message) r = await handleMessage(deps, account, r.state, req.message);
+    const first = req.message?.trim().slice(0, 1000);
+    if (first) r = await handleMessage(deps, account, r.state, first);
   } else {
     if (existing.accountId !== account.slug) throw new ChatError(403, "Conversation belongs to another account");
+    // A conversation belongs to the browser session that started it: someone
+    // who only knows the id can't post into it or read its facts (inspect).
+    if (existing.sessionId !== req.sessionId) throw new ChatError(404, "Conversation not found");
     if (!req.message?.trim()) throw new ChatError(400, "message is required");
     r = await handleMessage(deps, account, existing.state as ChatState, req.message.trim().slice(0, 1000));
   }

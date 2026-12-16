@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { updateListing, deleteListing, type ListingPatch } from "@/lib/db/listings";
+import { updateListing, deleteListing, pickListingPatch } from "@/lib/db/listings";
 import { notifyListingUpdate } from "@/lib/notify/listingUpdate";
 
 interface RouteParams {
@@ -11,7 +11,10 @@ interface RouteParams {
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const { accountId, mlsNumber } = await params;
   try {
-    const patch = (await request.json()) as ListingPatch;
+    const patch = pickListingPatch(await request.json());
+    if (Object.keys(patch).length === 0) {
+      return NextResponse.json({ success: false, error: "No editable fields in the request" }, { status: 400 });
+    }
     const updated = await updateListing(accountId, mlsNumber, patch);
     if (!updated) {
       return NextResponse.json({ success: false, error: "Listing not found" }, { status: 404 });
