@@ -334,6 +334,9 @@ export interface AgentConfig {
   notifyEmail: string; // where lead briefs go
   meeting: { minutes: number; mode: "phone" | "video" | "in person" };
   voiceNotes?: string; // extra tone guidance for the prompt
+  // The operator's per-client chatbot decisions; unset keys use placeholders
+  // (see src/lib/chat/choices.ts).
+  choices?: Partial<import("../chat/choices").ChatbotChoices>;
 }
 
 // =============================================================================
