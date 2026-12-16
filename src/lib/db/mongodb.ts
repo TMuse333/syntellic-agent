@@ -1,6 +1,8 @@
 import { MongoClient, Db } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
+// Database name kept as "website-agent" on purpose (app renamed to waterline-agent
+// Dec 2026): the existing data lives there. Change only with a data move.
 const dbName = process.env.MONGODB_DB || "website-agent";
 
 let cachedClient: MongoClient | null = null;

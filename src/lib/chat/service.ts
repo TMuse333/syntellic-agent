@@ -14,6 +14,7 @@ import { loadDemo } from "../demo/fixtures";
 import { getStrategyAccount } from "../account/strategyAccount";
 import { startConversation, handleMessage, type TurnResult } from "./engine";
 import type { ChatState } from "./types";
+import { resolveChoices, closingLine } from "./choices";
 
 let ready: Promise<Providers & { fallbacks: string[] }> | null = null;
 
@@ -66,6 +67,11 @@ export interface ChatResponse {
   booked?: { label: string; kind: "call" | "showing" };
   /** Present only when the request set inspect: true. */
   inspect?: ChatInspect;
+  /**
+   * True when the reply is the fixed closing line (chat ended, turn cap hit or
+   * bot paused) and no model was called. Server-side only; the route strips it.
+   */
+  closed?: boolean;
 }
 
 export async function chat(req: ChatRequest): Promise<ChatResponse> {
@@ -75,8 +81,23 @@ export async function chat(req: ChatRequest): Promise<ChatResponse> {
   // Demo accounts never email anyone and use the mock calendar.
   const deps = account.isDemo ? { ...p, notifier: new FileNotifier(), calendar: p.calendar instanceof MockCalendar ? p.calendar : new MockCalendar() } : p;
 
+  const choices = resolveChoices(account.agent.choices);
+  const message = req.message?.trim().slice(0, choices.maxMessageChars);
+
   let r: TurnResult;
   const existing = req.conversationId ? await p.store.getConversation(req.conversationId) : null;
+  if (existing) {
+    if (existing.accountId !== account.slug) throw new ChatError(403, "Conversation belongs to another account");
+    // A conversation belongs to the browser session that started it: someone
+    // who only knows the id can't post into it or read its facts (inspect).
+    if (existing.sessionId !== req.sessionId) throw new ChatError(404, "Conversation not found");
+  }
+
+  // Paused bot (operator's choice): fixed line, no model call, nothing stored.
+  if (choices.status === "paused" && !req.inspect) {
+    return closedReply((existing?.state as ChatState | undefined)?.conversationId ?? "", closingLine(choices, account.agent.displayName));
+  }
+
   if (!existing) {
     r = await startConversation(deps, account, {
       sessionId: req.sessionId,
@@ -85,15 +106,17 @@ export async function chat(req: ChatRequest): Promise<ChatResponse> {
       entryPostId: req.entryPostId,
       utm: req.utm,
     });
-    const first = req.message?.trim().slice(0, 1000);
-    if (first) r = await handleMessage(deps, account, r.state, first);
+    if (message) r = await handleMessage(deps, account, r.state, message);
+    else r = { ...r, quickReplies: choices.openers };
   } else {
-    if (existing.accountId !== account.slug) throw new ChatError(403, "Conversation belongs to another account");
-    // A conversation belongs to the browser session that started it: someone
-    // who only knows the id can't post into it or read its facts (inspect).
-    if (existing.sessionId !== req.sessionId) throw new ChatError(404, "Conversation not found");
-    if (!req.message?.trim()) throw new ChatError(400, "message is required");
-    r = await handleMessage(deps, account, existing.state as ChatState, req.message.trim().slice(0, 1000));
+    if (!message) throw new ChatError(400, "message is required");
+    const state = existing.state as ChatState;
+    const visitorTurns = (state.messages ?? []).filter((m) => m.role === "user").length;
+    // Ended or very long conversations get a fixed reply with no model call.
+    if (state.phase === "ended" || visitorTurns >= choices.maxVisitorTurns) {
+      return closedReply(state.conversationId, closingLine(choices, account.agent.displayName));
+    }
+    r = await handleMessage(deps, account, state, message);
   }
 
   return {
@@ -118,6 +141,10 @@ export async function chat(req: ChatRequest): Promise<ChatResponse> {
         }
       : undefined,
   };
+}
+
+function closedReply(conversationId: string, reply: string): ChatResponse {
+  return { conversationId, reply, phase: "ended", step: "ended", closed: true };
 }
 
 export class ChatError extends Error {

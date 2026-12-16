@@ -64,7 +64,7 @@ export default function Inspector() {
     setQuick([]);
     if (message) setMsgs((m) => [...m, { role: "you", text: label ?? message }]);
     try {
-      const res = await fetch("/api/chat", {
+      const res = await fetch("/api/chat/inspect", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ accountId, sessionId: session.current, conversationId: conv ?? undefined, message, inspect: true }),

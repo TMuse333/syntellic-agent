@@ -53,8 +53,8 @@ export function Sidebar() {
         </div>
         {!isCollapsed && (
           <div className="overflow-hidden">
-            <h1 className="text-lg font-bold">Agent</h1>
-            <p className="truncate text-[10px] text-muted-foreground">Website Platform</p>
+            <h1 className="text-lg font-bold">Waterline Agent</h1>
+            <p className="truncate text-[10px] text-muted-foreground">Chatbot and listings</p>
           </div>
         )}
       </div>

@@ -9,7 +9,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Website Agent",
+  title: "Waterline Agent",
   description: "Multi-account website maintenance agent",
 };
 
