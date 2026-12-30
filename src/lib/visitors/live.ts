@@ -62,7 +62,8 @@ export async function visitDeps(): Promise<VisitDeps> {
 let readObject: ((accountId: string) => Promise<SiteObjectRead>) | null = null;
 
 export async function siteObjectFor(accountId: string): Promise<SiteObjectRead> {
-  readObject ??= siteObjectReader({ store: await visitorStore(), env: process.env, fetch, now: Date.now });
+  const { STRATEGY_APP_URL, STRATEGY_READ_KEY } = process.env;
+  readObject ??= siteObjectReader({ store: await visitorStore(), env: { STRATEGY_APP_URL, STRATEGY_READ_KEY }, fetch, now: Date.now });
   return readObject(accountId);
 }
 
