@@ -1,0 +1,11 @@
+{
+  "lockedAt": "2026-12-29",
+  "files": {
+    "src/lib/visitors/__tests__/client.test.ts": "8c1df783851a66156d954ba27963c568ee391bbe556f4811504f6d76f223bec4",
+    "src/lib/visitors/__tests__/entropy.test.ts": "740ebf1d9e3ae2557b3e3dca12a6c2b73c16afa0b77b5567377dba7bc773fbbd",
+    "src/lib/visitors/__tests__/journey.test.ts": "e2b007ae81d6719b4131bdaf56c277bd4656e49bbab4e9c40c7dd6f77865128b"
+  },
+  "dirs": [
+    "src/lib/visitors/__tests__"
+  ]
+}
