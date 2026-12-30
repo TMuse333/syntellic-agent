@@ -20,6 +20,12 @@ describe("admin gate (production, password set)", () => {
     ["GET", "/api/accounts/greg-caseley/listings?public=1"],
     ["GET", "/site/greg-caseley"],
     ["GET", "/demo/chat"],
+    ["GET", "/w.js"],
+    ["POST", "/api/visit"],
+    ["DELETE", "/api/visit"],
+    ["OPTIONS", "/api/visit"],
+    ["GET", "/api/visit/notice?site=st_k3f9x2m7q1ab"],
+    ["POST", "/api/visit/lead"],
   ])("%s %s is public", (m, p) => {
     prod();
     expect(call(m, p)).toBe(200);
@@ -35,6 +41,18 @@ describe("admin gate (production, password set)", () => {
     ["POST", "/api/scrape"],
     ["GET", "/accounts"],
     ["GET", "/demo"],
+    ["POST", "/w.js"],
+    ["GET", "/api/visit"],
+    ["PUT", "/api/visit"],
+    ["POST", "/api/visit/notice"],
+    ["GET", "/api/visit/lead"],
+    ["DELETE", "/api/visit/lead"],
+    ["POST", "/api/visit/anything-else"],
+    ["GET", "/accounts/greg-caseley/visitors"],
+    ["GET", "/api/accounts/greg-caseley/sites"],
+    ["POST", "/api/accounts/greg-caseley/sites"],
+    ["PUT", "/api/accounts/greg-caseley/visitors/pages"],
+    ["POST", "/api/accounts/greg-caseley/visitors/forget"],
   ])("%s %s needs the login", (m, p) => {
     prod();
     expect(call(m, p)).toBe(401);

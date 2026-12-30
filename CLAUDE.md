@@ -73,10 +73,49 @@ Commands:
 - `npm test` — includes the offline end-to-end demo test
 - `npm run demo:e2e` — writes `out/demo-run/report.md` (add `--traffic` for background visitors,
   `--live` to use real Voyage/Claude/Mongo where keys exist)
+- `npm run build:w` — writes `public/w.js`, the visitor script client sites load
 - `npm run seed:demo` — seed the demo client into Mongo
 - `/demo/chat?post=post-demo-001` — try the chat as a visitor
 
-Env: `AGENT_ADMIN_PASSWORD` (required in production), `NOTIFY_URL` + `NOTIFY_APP_KEY`, `CHAT_LIMIT_*` (optional), `MONGODB_URI`, `MONGODB_DB`, `VOYAGE_API_KEY`, `ANTHROPIC_API_KEY`, `CHAT_MODEL` (optional),
+## Visitors (visitorJourney(), Dec 2026)
+
+Every visit to a client's site as a raw record, and which of the visitor's open questions got
+answered. Spec: notify `docs/specs/VISITOR-JOURNEY.md` (approved Dec 29, 2026). Its locked tests are
+in `src/lib/visitors/__tests__`: never edit, move or add a file there. Other tests are in
+`src/__tests__/visitors`.
+
+```
+src/lib/visitors/
+├── client.ts       the rules that also run in the browser: same visit?, what may leave a page, the mode
+├── journey.ts      a hit → a visit → its record → the counts; leads, links, forgetting (pure)
+├── entropy.ts      the object per person: questions ticked off, how it ended, why (pure)
+├── browser.ts      /w.js itself: asks first, the notice bar, pages, seconds, taps, forms
+├── http.ts         the public routes: size cap, limits, dropped hits counted, always 204
+├── connection.ts   a one-way code per connection per day; the IP is never stored or logged
+├── store.ts        `sites`, `site_visits` and the rest, in Mongo or memory; saves without losing a hit
+├── site-object.ts  the site's questions from the strategy app, with the last good copy kept
+├── items.ts        library items and plain pages, with their subject and situation
+├── sites.ts, forget.ts, admin.ts   adding a site · forgetting someone · helpers behind the login
+├── view.ts         what /accounts/<id>/visitors shows (pure)
+└── live.ts         the real database, limiter, notify and strategy behind all of it
+```
+
+- Adding a site is one line in its layout: `<script async src=".../w.js" data-site="st_...">`, from
+  `/accounts/<id>/visitors` or `POST /api/accounts/<id>/sites { host }`. A site with a content security
+  policy must allow this app in `script-src` and `connect-src`.
+- `public/w.js` is built from `client.ts` and `browser.ts`. After changing either: `npm run build:w`
+  (`npm run build` does it too), and commit the result. A test fails when it's stale.
+- Before the mode is known the script stores nothing and sends no hit. It never reads what someone
+  types. A new field in a hit needs the spec first.
+- A site's server ties a form to a visit with `POST /api/visit/lead` and its form secret:
+  `{ siteId, visitId, name, contact, leadId?, leadType? }`. The site sends `lead.captured` itself; this
+  sends `journey.linked`.
+- For a site's privacy page, `window.waterline.stop()` is the same as "No thanks".
+- Chats aren't tied to visits yet (Part B): `chatEventsFor()` in `live.ts` is where that goes, and
+  `window.waterline.visitId()` gives the widget the id.
+
+Env: `AGENT_ADMIN_PASSWORD` (required in production), `NOTIFY_URL` + `NOTIFY_APP_KEY`, `STRATEGY_APP_URL` + `STRATEGY_READ_KEY`
+(the same key as in the strategy app, 20 characters or more; without it the Visitors page has no questions), `CHAT_LIMIT_*` (optional), `MONGODB_URI`, `MONGODB_DB`, `VOYAGE_API_KEY`, `ANTHROPIC_API_KEY`, `CHAT_MODEL` (optional),
 `RESEND_API_KEY` + `LEADS_FROM_EMAIL` (optional), `MATCH_MIN_SCORE` (optional), `CHAT_ALLOWED_ORIGIN`.
 
 Vector indexes: create both definitions in `src/lib/db/indexes.ts` (type "vectorSearch").

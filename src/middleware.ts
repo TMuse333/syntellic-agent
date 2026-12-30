@@ -10,6 +10,11 @@
  *                   returns inspect data — the inspector uses /api/chat/inspect)
  *   GET  /api/knowledge
  *   GET  /api/accounts/<id>/listings?public=1   what client sites pull
+ *   GET  /w.js      the visitor script client sites load (a static file)
+ *   POST, DELETE /api/visit   its hits and "No thanks" (checked and limited in
+ *                             lib/visitors/http.ts; always answers 204)
+ *   GET  /api/visit/notice    whether to tell, ask or stay off
+ *   POST /api/visit/lead      a client site's server; needs that site's form secret
  *
  * Everything else under /api needs the login. Dec 15 2026 security audit:
  * listings POST/PATCH/DELETE and /api/scrape (headless browser) were open to
@@ -23,6 +28,13 @@ import type { NextRequest } from "next/server";
 import { isAdminRequest } from "./lib/security/adminAuth";
 
 const SITE_INSPECT = /^\/site\/[^/]+\/inspect(\/|$)/;
+/** The visitor script and its routes, each with only the methods it needs. */
+const VISIT_METHODS: Record<string, readonly string[]> = {
+  "/w.js": ["GET", "HEAD"],
+  "/api/visit": ["POST", "DELETE", "OPTIONS"],
+  "/api/visit/notice": ["GET", "HEAD"],
+  "/api/visit/lead": ["POST"],
+};
 const PUBLIC_LISTINGS = /^\/api\/accounts\/[^/]+\/listings\/?$/;
 
 function isPublic(req: NextRequest): boolean {
@@ -33,6 +45,7 @@ function isPublic(req: NextRequest): boolean {
   if (pathname.startsWith("/site/")) return !SITE_INSPECT.test(pathname);
   if (pathname === "/api/chat" && (m === "POST" || m === "OPTIONS")) return true;
   if (pathname === "/api/knowledge" && (m === "GET" || m === "HEAD")) return true;
+  if (Object.hasOwn(VISIT_METHODS, pathname) && VISIT_METHODS[pathname].includes(m)) return true;
   if (PUBLIC_LISTINGS.test(pathname) && (m === "GET" || m === "HEAD") && searchParams.get("public") === "1") {
     return true;
   }

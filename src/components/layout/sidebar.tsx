@@ -173,7 +173,7 @@ export function AccountSidebar({ accountId }: { accountId: string }) {
     { name: "Listings", href: `${basePath}/listings`, icon: FileText, description: "Property listings" },
     { name: "Content", href: `${basePath}/content`, icon: FileText, description: "Social content" },
     { name: "Conversations", href: `${basePath}/conversations`, icon: MessageSquare, description: "Chat history" },
-    { name: "Tracking", href: `${basePath}/tracking`, icon: BarChart3, description: "Analytics" },
+    { name: "Visitors", href: `${basePath}/visitors`, icon: BarChart3, description: "Who came, what they read" },
     { name: "Settings", href: `${basePath}/settings`, icon: Settings, description: "Configuration" },
   ];
 
