@@ -89,6 +89,7 @@ export default async function VisitorsPage({ params, searchParams }: PageProps) 
             ))}
             <a href="#sites" className="ml-auto text-muted-foreground hover:text-foreground">Add site</a>
             <a href="#link" className="text-muted-foreground hover:text-foreground">Make a link</a>
+            <a href={`/accounts/${accountId}/visitors/practice`} className="text-muted-foreground hover:text-foreground">Practice site</a>
           </nav>
           {isMemory && <Notice>MONGODB_URI isn&apos;t set, so visits are only kept until this server restarts.</Notice>}
           <QuestionsNotice questions={questions} now={now} />
